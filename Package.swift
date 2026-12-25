@@ -46,7 +46,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/async", branch: "main"),
+        .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Deque"]),
         .package(url: "https://github.com/rule-codes/async-sequence", branch: "main", traits: ["Clock"]),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock", branch: "main"),
@@ -111,13 +111,18 @@ let package = Package(
                 .target(name: "AsyncStreaming"),
                 .product(name: "BasicContainers", package: "apple-swift-collections"),
                 .product(name: "ContainersPreview", package: "apple-swift-collections"),
+                .product(name: "DequeModule", package: "apple-swift-collections"),
                 .product(name: "SpanPreview", package: "apple-swift-collections"),
             ]
         ),
         .testTarget(
             name: "AsyncAlgorithms Fork Tests",
             dependencies: [
-                .target(name: "AsyncAlgorithms")
+                .target(name: "AsyncAlgorithms"),
+                .target(name: "AsyncStreaming"),
+                .product(name: "BasicContainers", package: "apple-swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
+                .product(name: "ContainersPreview", package: "apple-swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
+                .product(name: "DequeModule", package: "apple-swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
             ],
             path: "Fork Tests"
         ),

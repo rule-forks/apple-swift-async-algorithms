@@ -28,7 +28,8 @@ Code that is written against Apple's library builds against this one when its ma
 | `AsyncBufferedByteIterator` | Apple's code: rule.codes has no iterator of bytes over a read function |
 | The initializers of `Array`, `Dictionary` and `Set` from an asynchronous sequence | Apple's code |
 | `AsyncSequenceValidation`, `AsyncAlgorithms_XCTest` | Apple's code, which its tests run on |
-| `AsyncStreaming`, behind the trait `UnstableAsyncStreaming` | Apple's code. This library is in preparation: it does not yet stand on rule.codes' packages |
+| `AsyncStreaming`, behind the trait `UnstableAsyncStreaming`: `AsyncReader`, `AsyncWriter`, `CallerAsyncReader`, `CallerAsyncWriter`, their adapters and `EitherError` | Apple's code, over the containers of the [fork of swift-collections](https://github.com/rule-forks/apple-swift-collections). The protocols lend Apple's own `Container` types and carry any element; the readers and writers of [stream](https://github.com/rule-codes/stream) carry bytes, in spans. `Either` of [either](https://github.com/rule-codes/either) names its cases `left` and `right`, and Apple's `first` and `second` |
+| `AsyncStreaming`: `MultiProducerSingleConsumerAsyncChannel`, `DuplexAsyncChannel` | Apple's code, and its elements wait in the `UniqueDeque` of that fork, which stands on [buffer](https://github.com/rule-codes/buffer). The first source that finishes ends it for all, one read takes all that waits, and what a reader leaves counts against the marks again. A channel of async ends when its last sender has gone, and gives one element at a time |
 
 ```swift
 // Apple's package
@@ -59,13 +60,18 @@ A dependency that names a version of the upstream then takes this fork's `main` 
 
 Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It builds with Swift 6.4.
 
-The trait `UnstableAsyncStreaming` is off by default, as in Apple's package.
+The trait `UnstableAsyncStreaming` is off by default, as in Apple's package, and without it the library `AsyncStreaming` is empty. A manifest that uses it names the trait, with Apple's package and with this one:
+
+```swift
+.package(url: "https://github.com/rule-forks/apple-swift-async-algorithms", branch: "main", traits: ["UnstableAsyncStreaming"])
+.product(name: "AsyncStreaming", package: "apple-swift-async-algorithms")
+```
 
 The fork also holds what Apple changed after 1.1.7, up to its commit `a3419f0`: among it, `flatMapLatest` no longer hangs or crashes under one consumer, and `debounce` keeps a failure that comes while nobody reads.
 
 Some operators cost more for each element than Apple's. Measured on Linux in a release build: `merge` of two 1.4 times, `merge` of three 2.8 times, `flatMapLatest` 1.5 times, `chunks` with a signal 1.8 times, and `debounce` over a burst without pauses 57 times.
 
-The fork's own tests, in `Fork Tests`, compare the operators with a plain model on random input. They pass against Apple's commit `a3419f0` too.
+The fork's own tests, in `Fork Tests`, compare the operators, and the readers, writers and channel of `AsyncStreaming`, with a plain model on random input. They pass against Apple's commit `a3419f0` too.
 
 No rule.codes package depends on this one.
 
