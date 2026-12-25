@@ -58,6 +58,8 @@ swift package config set-mirror --original https://github.com/apple/swift-collec
 
 A dependency that names a version of the upstream then takes this fork's `main` as well, because the root package names that branch. A scratch package on Linux with Swift 6.4.4 that also takes swift-service-lifecycle 2.13.0 proved these lines on 25 December 2026: with the mirrors it builds and runs. Without them the build still passes, with a warning that the two addresses have one identity, which SwiftPM says will become an error.
 
+On Apple platforms a mirror helps only where the package that takes the original declares version 27 too: SwiftPM refuses a package that depends on one with a higher minimum version than its own. Most libraries declare a lower one, and such a library needs a fork of its own before it can stand beside this one there. Linux has no such limit.
+
 Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It builds with Swift 6.4.
 
 The trait `UnstableAsyncStreaming` is off by default, as in Apple's package, and without it the library `AsyncStreaming` is empty. A manifest that uses it names the trait, with Apple's package and with this one:
