@@ -1,4 +1,4 @@
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
 //
 // This source file is part of the Swift Async Algorithms open source project
 //
@@ -7,66 +7,55 @@
 //
 // See https://swift.org/LICENSE.txt for license information
 //
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
+
+// Changed by rule-forks from the original. The changes are in the history of this repository.
+
+public import Async_Sequence
 
 @available(AsyncAlgorithms 1.0, *)
 extension AsyncSequence {
-  /// Returns a new `AsyncSequence` that iterates over every non-nil element from the
-  /// original `AsyncSequence`.
-  ///
-  /// Produces the same result as `c.compactMap { $0 }`.
-  ///
-  /// - Returns: An `AsyncSequence` where the element is the unwrapped original
-  ///   element and iterates over every non-nil element from the original
-  ///   `AsyncSequence`.
-  @available(AsyncAlgorithms 1.0, *)
-  @inlinable
-  public func compacted<Unwrapped>() -> AsyncCompactedSequence<Self, Unwrapped>
-  where Element == Unwrapped? {
-    AsyncCompactedSequence(self)
-  }
+    @available(AsyncAlgorithms 1.0, *)
+    @inlinable
+    public func compacted<Unwrapped>() -> AsyncCompactedSequence<Self, Unwrapped>
+    where Element == Unwrapped? {
+        AsyncCompactedSequence(self)
+    }
 }
 
-/// An `AsyncSequence` that iterates over every non-nil element from the original
-/// `AsyncSequence`.
 @available(AsyncAlgorithms 1.0, *)
 @frozen
 public struct AsyncCompactedSequence<Base: AsyncSequence, Element>: AsyncSequence
 where Base.Element == Element? {
 
-  @usableFromInline
-  let base: Base
-
-  @inlinable
-  init(_ base: Base) {
-    self.base = base
-  }
-
-  /// The iterator for an `AsyncCompactedSequence` instance.
-  @frozen
-  public struct Iterator: AsyncIteratorProtocol {
     @usableFromInline
-    var base: Base.AsyncIterator
+    let base: Base
 
     @inlinable
-    init(_ base: Base.AsyncIterator) {
-      self.base = base
+    init(_ base: Base) {
+        self.base = base
+    }
+
+    @frozen
+    public struct Iterator: AsyncIteratorProtocol {
+        @usableFromInline
+        var iterator: Async.Sequence.Compact<Base, Element>.AsyncIterator
+
+        @usableFromInline
+        init(iterator: Async.Sequence.Compact<Base, Element>.AsyncIterator) {
+            self.iterator = iterator
+        }
+
+        @inlinable
+        public mutating func next() async rethrows -> Element? {
+            try await iterator.outcome()._rethrowGet()
+        }
     }
 
     @inlinable
-    public mutating func next() async rethrows -> Element? {
-      while let wrapped = try await base.next() {
-        guard let some = wrapped else { continue }
-        return some
-      }
-      return nil
+    public func makeAsyncIterator() -> Iterator {
+        Iterator(iterator: Async.Sequence.Compact(base: base).makeAsyncIterator())
     }
-  }
-
-  @inlinable
-  public func makeAsyncIterator() -> Iterator {
-    Iterator(base.makeAsyncIterator())
-  }
 }
 
 @available(AsyncAlgorithms 1.0, *)

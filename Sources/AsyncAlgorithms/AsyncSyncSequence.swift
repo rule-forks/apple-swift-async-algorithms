@@ -1,4 +1,4 @@
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
 //
 // This source file is part of the Swift Async Algorithms open source project
 //
@@ -7,65 +7,54 @@
 //
 // See https://swift.org/LICENSE.txt for license information
 //
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
+
+// Changed by rule-forks from the original. The changes are in the history of this repository.
+
+public import Async_Sequence
 
 @available(AsyncAlgorithms 1.0, *)
 extension Sequence {
-  /// An asynchronous sequence containing the same elements as this sequence,
-  /// but on which operations, such as `map` and `filter`, are
-  /// implemented asynchronously.
-  @available(AsyncAlgorithms 1.0, *)
-  @inlinable
-  public var async: AsyncSyncSequence<Self> {
-    AsyncSyncSequence(self)
-  }
+    @available(AsyncAlgorithms 1.0, *)
+    @inlinable
+    public var async: AsyncSyncSequence<Self> {
+        AsyncSyncSequence(self)
+    }
 }
 
-/// An asynchronous sequence composed from a synchronous sequence.
-///
-/// Asynchronous lazy sequences can be used to interface existing or pre-calculated
-/// data to interoperate with other asynchronous sequences and algorithms based on
-/// asynchronous sequences.
-///
-/// This functions similarly to `LazySequence` by accessing elements sequentially
-/// in the iterator's `next()` method.
 @available(AsyncAlgorithms 1.0, *)
 @frozen
 public struct AsyncSyncSequence<Base: Sequence>: AsyncSequence {
-  public typealias Element = Base.Element
+    public typealias Element = Base.Element
 
-  @frozen
-  public struct Iterator: AsyncIteratorProtocol {
-    @usableFromInline
-    var iterator: Base.Iterator?
+    @frozen
+    public struct Iterator: AsyncIteratorProtocol {
+        @usableFromInline
+        var iterator: Async.Sequence.Elements<Base>.AsyncIterator
+
+        @usableFromInline
+        init(iterator: Async.Sequence.Elements<Base>.AsyncIterator) {
+            self.iterator = iterator
+        }
+
+        @inlinable
+        public mutating func next() async -> Base.Element? {
+            await iterator.next(isolation: nil)
+        }
+    }
 
     @usableFromInline
-    init(_ iterator: Base.Iterator) {
-      self.iterator = iterator
+    let base: Base
+
+    @usableFromInline
+    init(_ base: Base) {
+        self.base = base
     }
 
     @inlinable
-    public mutating func next() async -> Base.Element? {
-      guard !Task.isCancelled, let value = iterator?.next() else {
-        iterator = nil
-        return nil
-      }
-      return value
+    public func makeAsyncIterator() -> Iterator {
+        Iterator(iterator: Async.Sequence.Elements(base: base).makeAsyncIterator())
     }
-  }
-
-  @usableFromInline
-  let base: Base
-
-  @usableFromInline
-  init(_ base: Base) {
-    self.base = base
-  }
-
-  @inlinable
-  public func makeAsyncIterator() -> Iterator {
-    Iterator(base.makeIterator())
-  }
 }
 
 @available(AsyncAlgorithms 1.0, *)

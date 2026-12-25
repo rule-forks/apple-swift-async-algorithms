@@ -1,4 +1,4 @@
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
 //
 // This source file is part of the Swift Async Algorithms open source project
 //
@@ -7,90 +7,59 @@
 //
 // See https://swift.org/LICENSE.txt for license information
 //
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
+
+// Changed by rule-forks from the original. The changes are in the history of this repository.
+
+public import Async_Sequence
 
 @available(AsyncAlgorithms 1.0, *)
 extension AsyncSequence where Element: AsyncSequence {
-  /// Concatenate an `AsyncSequence` of `AsyncSequence` elements
-  @available(AsyncAlgorithms 1.0, *)
-  @inlinable
-  public func joined() -> AsyncJoinedSequence<Self> {
-    return AsyncJoinedSequence(self)
-  }
+    @available(AsyncAlgorithms 1.0, *)
+    @inlinable
+    public func joined() -> AsyncJoinedSequence<Self> {
+        return AsyncJoinedSequence(self)
+    }
 }
 
-/// An `AsyncSequence` that concatenates`AsyncSequence` elements
 @available(AsyncAlgorithms 1.0, *)
 @frozen
 public struct AsyncJoinedSequence<Base: AsyncSequence>: AsyncSequence where Base.Element: AsyncSequence {
-  public typealias Element = Base.Element.Element
-  public typealias AsyncIterator = Iterator
+    public typealias Element = Base.Element.Element
+    public typealias AsyncIterator = Iterator
 
-  /// The iterator for an `AsyncJoinedSequence` instance.
-  @frozen
-  public struct Iterator: AsyncIteratorProtocol {
-    @usableFromInline
-    enum State {
-      case initial(Base.AsyncIterator)
-      case sequence(Base.AsyncIterator, Base.Element.AsyncIterator)
-      case terminal
-    }
+    @frozen
+    public struct Iterator: AsyncIteratorProtocol {
+        @usableFromInline
+        var iterator: Async.Sequence.Join<Async.Sequence.Map<Async.Sequence.Failing<Base, any Swift.Error>, Async.Sequence.Failing<Base.Element, any Swift.Error>>>.AsyncIterator
 
-    @usableFromInline
-    var state: State
-
-    @inlinable
-    init(_ iterator: Base.AsyncIterator) {
-      state = .initial(iterator)
-    }
-
-    @inlinable
-    public mutating func next() async rethrows -> Base.Element.Element? {
-      do {
-        switch state {
-        case .terminal:
-          return nil
-        case .initial(var outerIterator):
-          guard let innerSequence = try await outerIterator.next() else {
-            state = .terminal
-            return nil
-          }
-          let innerIterator = innerSequence.makeAsyncIterator()
-          state = .sequence(outerIterator, innerIterator)
-          return try await next()
-        case .sequence(var outerIterator, var innerIterator):
-          if let item = try await innerIterator.next() {
-            state = .sequence(outerIterator, innerIterator)
-            return item
-          }
-
-          guard let nextInner = try await outerIterator.next() else {
-            state = .terminal
-            return nil
-          }
-
-          state = .sequence(outerIterator, nextInner.makeAsyncIterator())
-          return try await next()
+        @usableFromInline
+        init(iterator: Async.Sequence.Join<Async.Sequence.Map<Async.Sequence.Failing<Base, any Swift.Error>, Async.Sequence.Failing<Base.Element, any Swift.Error>>>.AsyncIterator) {
+            self.iterator = iterator
         }
-      } catch {
-        state = .terminal
-        throw error
-      }
+
+        @inlinable
+        public mutating func next() async rethrows -> Base.Element.Element? {
+            try await iterator.outcome()._rethrowGet()
+        }
     }
-  }
 
-  @usableFromInline
-  let base: Base
+    @usableFromInline
+    let base: Base
 
-  @usableFromInline
-  init(_ base: Base) {
-    self.base = base
-  }
+    @usableFromInline
+    init(_ base: Base) {
+        self.base = base
+    }
 
-  @inlinable
-  public func makeAsyncIterator() -> Iterator {
-    return Iterator(base.makeAsyncIterator())
-  }
+    @inlinable
+    public func makeAsyncIterator() -> Iterator {
+        Iterator(
+            iterator: Async.Sequence.Join(
+                base: Async.Sequence.Map(base: Async.Sequence.Failing(base: base) { $0 }) { Async.Sequence.Failing(base: $0) { $0 } }
+            ).makeAsyncIterator()
+        )
+    }
 }
 
 @available(AsyncAlgorithms 1.0, *)

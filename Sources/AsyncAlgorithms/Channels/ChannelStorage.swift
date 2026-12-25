@@ -1,143 +1,54 @@
-//===----------------------------------------------------------------------===//
-//
-// This source file is part of the Swift Async Algorithms open source project
-//
-// Copyright (c) 2022 Apple Inc. and the Swift project authors
-// Licensed under Apache License v2.0 with Runtime Library Exception
-//
-// See https://swift.org/LICENSE.txt for license information
-//
-//===----------------------------------------------------------------------===//
-@available(AsyncAlgorithms 1.0, *)
-struct ChannelStorage<Element: Sendable, Failure: Error>: Sendable {
-  private let stateMachine: ManagedCriticalState<ChannelStateMachine<Element, Failure>>
-  private let ids = ManagedCriticalState<UInt64>(0)
+internal import Async_Channel
+internal import Lock
 
-  init() {
-    self.stateMachine = ManagedCriticalState(ChannelStateMachine())
-  }
+final class ChannelStorage<Element: Sendable, Failure: Swift.Error>: Sendable {
+    typealias Channel = Async.Channel<Element, Failure>
 
-  func generateId() -> UInt64 {
-    self.ids.withCriticalRegion { ids in
-      defer { ids &+= 1 }
-      return ids
-    }
-  }
-
-  func send(element: Element) async {
-    // check if a suspension is needed
-    let action = self.stateMachine.withCriticalRegion { stateMachine in
-      stateMachine.send()
+    struct Ends: ~Copyable {
+        let sender: Channel.Sender
+        let receiver: Channel.Receiver.Shared
     }
 
-    switch action {
-    case .suspend:
-      break
-
-    case .resumeConsumer(let continuation):
-      continuation?.resume(returning: element)
-      return
+    struct State: ~Copyable {
+        var ends: Ends?
+        var failure: Failure?
     }
 
-    let producerID = self.generateId()
+    // SAFETY: `finish()` and `fail(_:)` are synchronous, so an actor cannot hold the ends; the ends and the error change together, which an atomic cannot do.
+    let state: Lock<State>
 
-    await withTaskCancellationHandler {
-      // a suspension is needed
-      await withUnsafeContinuation { (continuation: UnsafeContinuation<Void, Never>) in
-        let action = self.stateMachine.withCriticalRegion { stateMachine in
-          stateMachine.sendSuspended(continuation: continuation, element: element, producerID: producerID)
+    init() {
+        let ends = Channel.ends(capacity: .zero)
+        state = Lock(State(ends: Ends(sender: ends.sender, receiver: ends.receiver.share()), failure: nil))
+    }
+
+    func send(element: Element) async {
+        guard let sender = state.withLock({ $0.ends?.sender.another() }) else { return }
+        if case .refused(let element, .full) = sender.offer(element) { _ = await sender.send(element) }
+        sender.finish()
+    }
+
+    func finish(error: Failure? = nil) {
+        let ends = state.withLock { state -> Ends? in
+            guard let ends = state.ends.take() else { return nil }
+            if !ends.sender.isAwaited { state.failure = error }
+            return ends
         }
+        guard let ends else { return }
+        if let error, ends.sender.isAwaited { ends.sender.fail(error) } else { ends.sender.finish() }
+    }
 
-        switch action {
-        case .none:
-          break
-        case .resumeProducer:
-          continuation.resume()
-        case .resumeProducerAndConsumer(let consumerContinuation):
-          continuation.resume()
-          consumerContinuation?.resume(returning: element)
+    func next() async throws(Failure) -> Element? {
+        if let receiver = state.withLock({ $0.ends?.receiver }) {
+            if let element = receiver.poll() { return element }
+            do throws(Channel.Interruption) {
+                if let element = try await receiver.next() { return element }
+            } catch {
+                guard case .failed(let failure) = error else { return nil }
+                throw failure
+            }
         }
-      }
-    } onCancel: {
-      let action = self.stateMachine.withCriticalRegion { stateMachine in
-        stateMachine.sendCancelled(producerID: producerID)
-      }
-
-      switch action {
-      case .none:
-        break
-      case .resumeProducer(let continuation):
-        continuation?.resume()
-      }
+        if let failure = state.withLock({ $0.failure.take() }) { throw failure }
+        return nil
     }
-  }
-
-  func finish(error: Failure? = nil) {
-    let action = self.stateMachine.withCriticalRegion { stateMachine in
-      stateMachine.finish(error: error)
-    }
-
-    switch action {
-    case .none:
-      break
-    case .resumeProducersAndConsumers(let producerContinuations, let consumerContinuations):
-      producerContinuations.forEach { $0?.resume() }
-      if let error {
-        consumerContinuations.forEach { $0?.resume(throwing: error) }
-      } else {
-        consumerContinuations.forEach { $0?.resume(returning: nil) }
-      }
-    }
-  }
-
-  func next() async throws -> Element? {
-    let action = self.stateMachine.withCriticalRegion { stateMachine in
-      stateMachine.next()
-    }
-
-    switch action {
-    case .suspend:
-      break
-
-    case .resumeProducer(let producerContinuation, let result):
-      producerContinuation?.resume()
-      return try result._rethrowGet()
-    }
-
-    let consumerID = self.generateId()
-
-    return try await withTaskCancellationHandler {
-      try await withUnsafeThrowingContinuation { (continuation: UnsafeContinuation<Element?, any Error>) in
-        let action = self.stateMachine.withCriticalRegion { stateMachine in
-          stateMachine.nextSuspended(
-            continuation: continuation,
-            consumerID: consumerID
-          )
-        }
-
-        switch action {
-        case .none:
-          break
-        case .resumeConsumer(let element):
-          continuation.resume(returning: element)
-        case .resumeConsumerWithError(let error):
-          continuation.resume(throwing: error)
-        case .resumeProducerAndConsumer(let producerContinuation, let element):
-          producerContinuation?.resume()
-          continuation.resume(returning: element)
-        }
-      }
-    } onCancel: {
-      let action = self.stateMachine.withCriticalRegion { stateMachine in
-        stateMachine.nextCancelled(consumerID: consumerID)
-      }
-
-      switch action {
-      case .none:
-        break
-      case .resumeConsumer(let continuation):
-        continuation?.resume(returning: nil)
-      }
-    }
-  }
 }
