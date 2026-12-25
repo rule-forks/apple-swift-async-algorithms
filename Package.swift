@@ -27,7 +27,7 @@ let validationPlatforms: [Platform] = [
 ]
 
 let package = Package(
-    name: "apple-swift-async-algorithms",
+    name: "swift-async-algorithms",
     platforms: [
         .macOS(.v27),
         .iOS(.v27),
@@ -52,7 +52,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/clock", branch: "main"),
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
         .package(
-            url: "https://github.com/rule-forks/apple-swift-collections",
+            url: "https://github.com/rule-forks/swift-collections",
             branch: "main",
             traits: [.trait(name: "UnstableContainersPreview", condition: .when(traits: ["UnstableAsyncStreaming"]))]
         ),
@@ -66,7 +66,7 @@ let package = Package(
                 .product(name: "Async Sequence Clock", package: "async-sequence"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Clock Concurrency", package: "clock"),
-                .product(name: "DequeModule", package: "apple-swift-collections"),
+                .product(name: "DequeModule", package: "swift-collections"),
                 .product(name: "Lock", package: "lock"),
             ],
             exclude: ["Locking.swift"]
@@ -74,9 +74,9 @@ let package = Package(
         .target(
             name: "AsyncStreaming",
             dependencies: [
-                .product(name: "BasicContainers", package: "apple-swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
-                .product(name: "ContainersPreview", package: "apple-swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
-                .product(name: "DequeModule", package: "apple-swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
+                .product(name: "BasicContainers", package: "swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
+                .product(name: "ContainersPreview", package: "swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
+                .product(name: "DequeModule", package: "swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
             ],
             exclude: ["NNNN-async-streaming.md"]
         ),
@@ -109,10 +109,10 @@ let package = Package(
             name: "AsyncStreamingTests",
             dependencies: [
                 .target(name: "AsyncStreaming"),
-                .product(name: "BasicContainers", package: "apple-swift-collections"),
-                .product(name: "ContainersPreview", package: "apple-swift-collections"),
-                .product(name: "DequeModule", package: "apple-swift-collections"),
-                .product(name: "SpanPreview", package: "apple-swift-collections"),
+                .product(name: "BasicContainers", package: "swift-collections"),
+                .product(name: "ContainersPreview", package: "swift-collections"),
+                .product(name: "DequeModule", package: "swift-collections"),
+                .product(name: "SpanPreview", package: "swift-collections"),
             ]
         ),
         .testTarget(
@@ -120,9 +120,9 @@ let package = Package(
             dependencies: [
                 .target(name: "AsyncAlgorithms"),
                 .target(name: "AsyncStreaming"),
-                .product(name: "BasicContainers", package: "apple-swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
-                .product(name: "ContainersPreview", package: "apple-swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
-                .product(name: "DequeModule", package: "apple-swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
+                .product(name: "BasicContainers", package: "swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
+                .product(name: "ContainersPreview", package: "swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
+                .product(name: "DequeModule", package: "swift-collections", condition: .when(traits: ["UnstableAsyncStreaming"])),
             ],
             path: "Fork Tests"
         ),

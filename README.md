@@ -1,4 +1,4 @@
-# apple-swift-async-algorithms
+# swift-async-algorithms
 
 Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.codes' commercial licence, sold at https://rule.codes.
 
@@ -28,7 +28,7 @@ Code that is written against Apple's library builds against this one when its ma
 | `AsyncBufferedByteIterator` | Apple's code: rule.codes has no iterator of bytes over a read function |
 | The initializers of `Array`, `Dictionary` and `Set` from an asynchronous sequence | Apple's code |
 | `AsyncSequenceValidation`, `AsyncAlgorithms_XCTest` | Apple's code, which its tests run on |
-| `AsyncStreaming`, behind the trait `UnstableAsyncStreaming`: `AsyncReader`, `AsyncWriter`, `CallerAsyncReader`, `CallerAsyncWriter`, their adapters and `EitherError` | Apple's code, over the containers of the [fork of swift-collections](https://github.com/rule-forks/apple-swift-collections). The protocols lend Apple's own `Container` types and carry any element; the readers and writers of [stream](https://github.com/rule-codes/stream) carry bytes, in spans. `Either` of [either](https://github.com/rule-codes/either) names its cases `left` and `right`, and Apple's `first` and `second` |
+| `AsyncStreaming`, behind the trait `UnstableAsyncStreaming`: `AsyncReader`, `AsyncWriter`, `CallerAsyncReader`, `CallerAsyncWriter`, their adapters and `EitherError` | Apple's code, over the containers of the [fork of swift-collections](https://github.com/rule-forks/swift-collections). The protocols lend Apple's own `Container` types and carry any element; the readers and writers of [stream](https://github.com/rule-codes/stream) carry bytes, in spans. `Either` of [either](https://github.com/rule-codes/either) names its cases `left` and `right`, and Apple's `first` and `second` |
 | `AsyncStreaming`: `MultiProducerSingleConsumerAsyncChannel`, `DuplexAsyncChannel` | Apple's code, and its elements wait in the `UniqueDeque` of that fork, which stands on [buffer](https://github.com/rule-codes/buffer). The first source that finishes ends it for all, one read takes all that waits, and what a reader leaves counts against the marks again. A channel of async ends when its last sender has gone, and gives one element at a time |
 
 ```swift
@@ -37,8 +37,8 @@ Code that is written against Apple's library builds against this one when its ma
 .product(name: "AsyncAlgorithms", package: "swift-async-algorithms")
 
 // This fork
-.package(url: "https://github.com/rule-forks/apple-swift-async-algorithms", branch: "main")
-.product(name: "AsyncAlgorithms", package: "apple-swift-async-algorithms")
+.package(url: "https://github.com/rule-forks/swift-async-algorithms", branch: "main")
+.product(name: "AsyncAlgorithms", package: "swift-async-algorithms")
 ```
 
 On Apple platforms the manifest also declares at least version 27 for each platform it builds for, because this package does:
@@ -50,10 +50,10 @@ platforms: [.macOS("27.0"), .iOS("27.0")]
 SwiftPM names a package by the last part of its URL, so the `package:` name changes in every product the manifest takes from it. Where another dependency still takes `https://github.com/apple/swift-async-algorithms`, the root package also sets a mirror, and SwiftPM fetches this fork in its place. SwiftPM reads the address with `.git` at its end as another one, so write the address as the other dependency writes it: set the line that fits, or both. This fork takes the fork of swift-collections, so a dependency that takes Apple's needs that mirror too:
 
 ```sh
-swift package config set-mirror --original https://github.com/apple/swift-async-algorithms --mirror https://github.com/rule-forks/apple-swift-async-algorithms
-swift package config set-mirror --original https://github.com/apple/swift-async-algorithms.git --mirror https://github.com/rule-forks/apple-swift-async-algorithms
-swift package config set-mirror --original https://github.com/apple/swift-collections --mirror https://github.com/rule-forks/apple-swift-collections
-swift package config set-mirror --original https://github.com/apple/swift-collections.git --mirror https://github.com/rule-forks/apple-swift-collections
+swift package config set-mirror --original https://github.com/apple/swift-async-algorithms --mirror https://github.com/rule-forks/swift-async-algorithms
+swift package config set-mirror --original https://github.com/apple/swift-async-algorithms.git --mirror https://github.com/rule-forks/swift-async-algorithms
+swift package config set-mirror --original https://github.com/apple/swift-collections --mirror https://github.com/rule-forks/swift-collections
+swift package config set-mirror --original https://github.com/apple/swift-collections.git --mirror https://github.com/rule-forks/swift-collections
 ```
 
 A dependency that names a version of the upstream then takes this fork's `main` as well, because the root package names that branch. A scratch package on Linux with Swift 6.4.4 that also takes swift-service-lifecycle 2.13.0 proved these lines on 25 December 2026: with the mirrors it builds and runs, and without them SwiftPM refuses two packages with the same modules.
@@ -63,8 +63,8 @@ Name the branch `main`: there are no version tags until rule.codes' packages hav
 The trait `UnstableAsyncStreaming` is off by default, as in Apple's package, and without it the library `AsyncStreaming` is empty. A manifest that uses it names the trait, with Apple's package and with this one:
 
 ```swift
-.package(url: "https://github.com/rule-forks/apple-swift-async-algorithms", branch: "main", traits: ["UnstableAsyncStreaming"])
-.product(name: "AsyncStreaming", package: "apple-swift-async-algorithms")
+.package(url: "https://github.com/rule-forks/swift-async-algorithms", branch: "main", traits: ["UnstableAsyncStreaming"])
+.product(name: "AsyncStreaming", package: "swift-async-algorithms")
 ```
 
 The fork also holds what Apple changed after 1.1.7, up to its commit `a3419f0`: among it, `flatMapLatest` no longer hangs or crashes under one consumer, and `debounce` keeps a failure that comes while nobody reads.
