@@ -17,9 +17,7 @@ internal import Async_Sequence
 extension AsyncMerge3Sequence {
     @available(AsyncAlgorithms 1.0, *)
     public struct Iterator: AsyncIteratorProtocol {
-        var iterator:
-            Async.Sequence.Merge<Async.Sequence.Merge<Async.Sequence.Source<Base1, any Swift.Error>, Async.Sequence.Source<Base2, any Swift.Error>>, Async.Sequence.Source<Base3, any Swift.Error>>
-                .AsyncIterator
+        var iterator: Async.Sequence.Merge<Base1.Element, any Swift.Error>.AsyncIterator
 
         public mutating func next() async rethrows -> Element? {
             try await iterator.outcome()._rethrowGet()
